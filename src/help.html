@@ -1,0 +1,66 @@
+<!-- A help text to be displayed by the corresponding menu button. -->
+
+<html>
+
+<body style="font-family: serif; background-color: #EFEFEF; color: black; font-size: 14px; ">
+
+<h1> 3DXO </h1>
+
+<p>
+    Just like regular XO, but three-dimensional (and four-sided).
+</p>
+
+<br />
+
+<h2>Structure</h2>
+<p>
+    In a regular three-by-three XO grid, a player wins by placing three X's or O's
+    in a line, either vertically, horizontally, or diagonally.<br />
+    In this version, each of the four grids similarly functions as a standalone grid,
+    where one can win by placing four matching pieces in a row. But there are more options.<br />
+    Here, one must imagine that the four grids are stacked on top of each other, to form a cube.
+    This is to say, the first grid is on top of the second, which is on top of the third, which is on top of the fourth.<br />
+    Then, any four aligned squares within this cube will form a valid winning line. <br />
+    <br />
+    For instance, the top-left corners of all four grids, together form a valid line
+    (descending through the layers). Any such 'stacking' will work. <br />
+    Then, all remaining lines can be described as follows.
+    Start with any (regular) line on the leftmost grid. Traverse it from one end to the other.
+    But then, at each new piece, move one grid to the right. <br />
+    In doing so, you are going down through the cube diagonally. <br />
+    <br />
+    Due to the lack of drawings in this tutorial, you are encouraged to play around with it to see what I mean. <br />
+</p>
+
+<br />
+
+<h2>Gameplay</h2>
+<p>
+    As in regular XO, players take turns placing their pieces on the board to try and make lines. <br />
+    The first one to make a line (as detailed above) wins. <br />
+    <br />
+    The game can be played with 2 players, in which case two people take turns with the mouse. <br />
+    One can also play the game alone, against a computer-controlled player. <br />
+</p>
+
+<br />
+
+<h2>Controls</h2>
+
+<p>
+    Players use the mouse to place pieces. Simply click on the desired square to place a piece;
+    it will automatically match the current player (X or O). <br />
+    <br />
+    If the game has not been won yet, you can click on Options > Undo to revert to the previous move. <br />
+    When playing alone, this will undo the CPU's move as well as the player's. <br />
+    <br />
+    To start a new game, click on New Game and choose among the options.
+    The single-player game defaults to X for the player, who will start.
+    For two-player games, you can choose whether X or O starts,
+    and decide who controls which amongst yourselves.<br />
+</p>
+
+<br />
+
+</body>
+</html>
