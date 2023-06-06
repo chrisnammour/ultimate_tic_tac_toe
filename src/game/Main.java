@@ -10,8 +10,6 @@ import java.util.Random;
  * This class also stores global setting that can only be changed by manually
  * editing the code. */
 public class Main {
-    /** The dimension of the cube: how many unit squares per side. */
-    public static final int cubeLength = 4;
     /** The width of each unit square in pixels. */
     public static final int squareWidth = 60;
     /** The background color of the board. */

@@ -1,7 +1,6 @@
 package game;
 
 import java.util.ArrayList;
-import static game.Main.cubeLength;
 import static game.Main.randomizer;
 import static game.Board.SquareFill;
 

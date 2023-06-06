@@ -5,7 +5,6 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.Arrays;
 
-import static game.Main.cubeLength;
 import static game.Main.squareWidth;
 
 /** Monitors the screen for any clicks, and converts them into squares and moves
@@ -51,31 +50,19 @@ public class InputMouse implements MouseListener {
 
     }
 
-    /** Returns the integer coordinates [x, y, z] corresponding to the given
+    /** Returns the integer coordinates [board, x, y] corresponding to the given
      * pixel coordinates (px, py). Null if not on a square. */
     private static int[] squareCoords(int px, int py) {
-        int x, y, z = -1;
-        for (int i = 0; i < cubeLength; i += 1) {
-            if (px > squareWidth + squareWidth * (cubeLength + 1) * i
-                    && px <= squareWidth * (cubeLength + 1) * (i + 1)) {
-                z = i;
-            }
-        }
-        if (z < 0) {
+        int squareX = px / squareWidth - 1;
+        int squareY = py / squareWidth - 1;
+        if (squareX < 0 || squareX >= 9 || squareY < 0 || squareY >= 9) {
             return null;
         }
-
-        y = py / squareWidth - 1;
-        if (y < 0 || y >= cubeLength) {
-            return null;
-        }
-
-        int startOfGrid = squareWidth + squareWidth * (cubeLength + 1) * z;
-        x = (px - startOfGrid) / squareWidth;
-        if (x >= cubeLength) {
-            return null;
-        }
-
-        return new int[]{x, y, z};
+        int x = squareX % 3,
+            y = squareY % 3,
+            boardX = squareX / 3,
+            boardY = squareY / 3,
+            numBoard = 3 * boardY + boardX;
+        return new int[]{numBoard, x, y};
     }
 }

@@ -75,7 +75,7 @@ public class GameFrame extends Canvas implements Runnable {
             }
             System.out.println("Player " + currPlayerID + ": " + Arrays.toString(moveCoords));
             if (moveMade) {
-                drawSquare(moveCoords);
+                drawMove(moveCoords);
                 currPlayerID = 1 - currPlayerID;
             }
         }
@@ -101,11 +101,11 @@ public class GameFrame extends Canvas implements Runnable {
         gui.makeMenuBar();
     }
 
-    /** Draws exactly one square at coords = [x, y, z]. */
-    private void drawSquare(int[] coords) {
+    /** Draws the result of the move at coords = [numBoard, x, y]. */
+    private void drawMove(int[] coords) {
         BufferStrategy bs = getBufferStrategy();
         Graphics g = bs.getDrawGraphics();
-        board.draw(coords, g);
+        board.drawSquare(coords, g);
         bs.show();
         g.dispose();
     }

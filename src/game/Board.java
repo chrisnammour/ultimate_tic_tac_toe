@@ -6,14 +6,16 @@ import java.util.Stack;
 
 import static game.Main.*;
 
-/** Represents the current state of the board, with (Main.cubeLength)^3 squares.
+/** Represents the current state of the board, with 3x3 * 9 = 81 squares.
  * Each square can be empty, X, or O -- or a winning square.
  * Handles making moves, undoing them, and checking for a winning position.
  * Also draws squares. Can be copied to simulate moves. */
 public class Board {
-    /** All squares in this Board, saved as a 3d array. */
-    private final SquareFill[][][] squares
-            = new SquareFill[cubeLength][cubeLength][cubeLength];
+    /** All squares in this Board, saved as a 3d array.
+     * The Board is divided into 9 sub-boards, each being a 3x3 array. */
+    private final SquareFill[][][] squares = new SquareFill[9][3][3];
+    /** The status of each sub-board; EMPTY means nobody has claimed it yet. */
+    private final SquareFill[] subBoards = new SquareFill[9];
     /** A list of square coordinates, in order of the moves made on them. */
     private final Stack<int[]> moves = new Stack<>();
     /** The winner player's ID. Negative if neither player has won. */
@@ -21,23 +23,25 @@ public class Board {
 
     /** Initializes a game Board by making all squares empty. */
     public Board() {
-        for (int x = 0; x < cubeLength; x += 1) {
-            for (int y = 0; y < cubeLength; y += 1) {
-                for (int z = 0; z < cubeLength; z += 1) {
-                    squares[x][y][z] = SquareFill.EMPTY;
+        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
+            for (int x = 0; x < 3; x += 1) {
+                for (int y = 0; y < 3; y += 1) {
+                    squares[numBoard][x][y] = SquareFill.EMPTY;
                 }
             }
+            subBoards[numBoard] = SquareFill.EMPTY;
         }
     }
 
     /** Initializes a new board by deep-copying all attributes of an existing Board. */
     public Board(Board b) {
-        for (int x = 0; x < cubeLength; x += 1) {
-            for (int y = 0; y < cubeLength; y += 1) {
-                for (int z = 0; z < cubeLength; z += 1) {
-                    squares[x][y][z] = b.getSquare(x, y, z);
+        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
+            for (int x = 0; x < 3; x += 1) {
+                for (int y = 0; y < 3; y += 1) {
+                    squares[numBoard][x][y] = b.getSquare(numBoard, x, y);
                 }
             }
+            subBoards[numBoard] = b.subBoards[numBoard];
         }
         winner = b.getWinner();
     }
@@ -45,7 +49,7 @@ public class Board {
     /** Sets the current fill to X or O, depending on player ID, assumed 0 or 1.
      * Only changes if possible; returns whether it was changed. */
     public boolean makeMove(int[] coords, int pid) {
-        if (isEmpty(coords)) {
+        if (isLegal(coords)) {
             if (pid == 0) {
                 squares[coords[0]][coords[1]][coords[2]] = SquareFill.X;
             } else {
@@ -123,32 +127,51 @@ public class Board {
         }
     }
 
-    /** Returns whether the square at [x, y, z] is currently empty.
+    /** Returns whether a legal move is possible at [numBoard, x, y].
      * Returns false otherwise, or if the coordinates are invalid. */
-    private boolean isEmpty(int[] coords) {
+    private boolean isLegal(int[] coords) {
         if (coords == null || coords.length != 3) {
             return false;
         }
-        int x = coords[0], y = coords[1], z = coords[2];
-        if (validSquare(x, y, z)) {
-            return squares[x][y][z] == SquareFill.EMPTY;
+        int numBoard = coords[0], x = coords[1], y = coords[2];
+        if (!validSquare(numBoard, x, y)
+                || subBoards[numBoard] != SquareFill.EMPTY
+                || squares[numBoard][x][y] != SquareFill.EMPTY) {
+            return false;
         }
-        return false;
+        if (moves.size() > 0) {
+            int[] lastCoords = moves.peek();
+            int lastBoard = lastCoords[0],
+                lastX = lastCoords[1],
+                lastY = lastCoords[2];
+            int nextBoard = lastY * 3 + lastX;
+            // If both the previous board and the new board are not filled, then
+            // the next move must be in nextBoard. Else, can be anywhere.
+            if (subBoards[lastBoard] == SquareFill.EMPTY
+                    && subBoards[nextBoard] == SquareFill.EMPTY
+                    && numBoard != nextBoard) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Draws all squares at their locations. */
     public void drawAll(Graphics g) {
-        for (int x = 0; x < cubeLength; x += 1) {
-            for (int y = 0; y < cubeLength; y += 1) {
-                for (int z = 0; z < cubeLength; z += 1) {
-                    draw(new int[]{x, y, z}, g);
+        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
+            for (int x = 0; x < 3; x += 1) {
+                for (int y = 0; y < 3; y += 1) {
+                    drawSquare(new int[]{numBoard, x, y}, g);
                 }
             }
         }
+        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
+            drawSubBoard(numBoard, g);
+        }
     }
 
-    /** Draws the square at [x, y, z] on G, depending on its SquareFill. */
-    public void draw(int[] coords, Graphics g) {
+    /** Draws the square at [numBoard, x, y] on G, depending on its SquareFill. */
+    public void drawSquare(int[] coords, Graphics g) {
         int[] corner = squarePixels(coords);
         int px = corner[0], py = corner[1];
 
@@ -250,26 +273,28 @@ public class Board {
         }
     }
 
-    /** Returns the top-left pixel for the square at [x, y, z]. */
+    /** Returns the top-left pixel for the square at [numBoard, x, y]. */
     private static int[] squarePixels(int[] coords) {
-        int x = coords[0], y = coords[1], z = coords[2];
-
-        int startOfGrid = squareWidth + squareWidth * (cubeLength + 1) * z;
-        int px = startOfGrid + squareWidth * x;
-        int py = squareWidth * (y + 1);
+        int numBoard = coords[0], x = coords[1], y = coords[2];
+        int boardX = numBoard % 3,
+            boardY = numBoard / 3;
+        int boardPX = squareWidth + squareWidth * 3 * boardX,
+            boardPY = squareWidth + squareWidth * 3 * boardY;
+        int px = boardPX + squareWidth * x,
+            py = boardPY + squareWidth * y;
 
         return new int[]{px, py};
     }
 
-    /** Returns the square type at (x, y, z). Null if invalid. */
-    public SquareFill getSquare(int x, int y, int z) {
-        if (validSquare(x, y, z)) {
-            return squares[x][y][z];
+    /** Returns the square type at (numBoard, x, y). Null if invalid. */
+    public SquareFill getSquare(int numBoard, int x, int y) {
+        if (validSquare(numBoard, x, y)) {
+            return squares[numBoard][x][y];
         }
         return null;
     }
 
-    /** Returns the square type at coords = [x, y, z]. Null if invalid. */
+    /** Returns the square type at coords = [numBoard, x, y]. Null if invalid. */
     public SquareFill getSquare(int[] coords) {
         if (coords == null || coords.length != 3) {
             return null;
@@ -278,9 +303,9 @@ public class Board {
     }
 
     /** Returns whether the coordinates (x, y, z) are valid. */
-    private boolean validSquare(int x, int y, int z) {
-        return x < cubeLength && y < cubeLength && z < cubeLength
-                && x >= 0 && y >= 0 && z >= 0;
+    private boolean validSquare(int numBoard, int x, int y) {
+        return x < 3 && y < 3 && numBoard < 3
+                && x >= 0 && y >= 0 && numBoard >= 0;
     }
 
     /** Returns a list of all empty squares in the board. */

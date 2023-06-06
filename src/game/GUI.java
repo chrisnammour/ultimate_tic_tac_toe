@@ -22,10 +22,9 @@ public class GUI extends Canvas {
     GUI() {
         window = new JFrame("3D XO");
 
-        int height = (cubeLength + 2) * squareWidth;
-        int width =  (cubeLength*cubeLength + cubeLength + 1) * squareWidth;
+        int sideLength = 11 * squareWidth;
 
-        window.setSize(width, height);
+        window.setSize(sideLength, sideLength);
         window.setResizable(false);
         window.setLocationRelativeTo(null);
         window.setIgnoreRepaint(true);
