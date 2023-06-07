@@ -27,7 +27,7 @@ public class MachinePlayer extends Player {
             return foundMove;
         }
         Board newBoard = new Board(b);
-        int numPossibilities = b.emptySquares().size();
+        int numPossibilities = b.legalMoves().size();
         if (pid == 0) {
             findMinMove(newBoard, getDepth(b), true, -INFTY, INFTY);
         } else {
@@ -38,7 +38,7 @@ public class MachinePlayer extends Player {
         foundMove = null;
         if (decision == null) {
             int i = randomizer.nextInt(numPossibilities);
-            decision = b.emptySquares().get(i);
+            decision = b.legalMoves().get(i);
         }
         terminate = false;
         return decision;
@@ -96,7 +96,7 @@ public class MachinePlayer extends Player {
         }
         int score;
         int maxMove = -INFTY;
-        ArrayList<int[]> moves = board.emptySquares();
+        ArrayList<int[]> moves = board.legalMoves();
         for (int[] move : moves) {
             board.makeMove(move, 1);
             score = findMinMove(board, depth - 1, false, alpha, beta);
@@ -137,7 +137,7 @@ public class MachinePlayer extends Player {
         }
         int score;
         int minMove = INFTY;
-        ArrayList<int[]> moves = board.emptySquares();
+        ArrayList<int[]> moves = board.legalMoves();
         for (int[] move : moves) {
             board.makeMove(move, 0);
             score = findMaxMove(board, depth - 1, false, alpha, beta);
@@ -186,7 +186,7 @@ public class MachinePlayer extends Player {
     /** Returns the max search depth, calculated from the number of empty
      * squares still remaining in B. */
     private static int getDepth(Board b) {
-        int numPossibilities = b.emptySquares().size();
+        int numPossibilities = b.legalMoves().size();
         return  7 - 4 * numPossibilities / ((int) Math.pow(cubeLength, 3));
     }
 

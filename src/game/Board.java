@@ -7,15 +7,15 @@ import java.util.Stack;
 import static game.Main.*;
 
 /** Represents the current state of the board, with 3x3 * 9 = 81 squares.
- * Each square can be empty, X, or O -- or a winning square.
+ * Each square can be empty, X, or O. Each subBoard is assigned a winner.
  * Handles making moves, undoing them, and checking for a winning position.
  * Also draws squares. Can be copied to simulate moves. */
 public class Board {
-    /** All squares in this Board, saved as a 3d array.
-     * The Board is divided into 9 sub-boards, each being a 3x3 array. */
-    private final SquareFill[][][] squares = new SquareFill[9][3][3];
+    /** All squares in this Board, saved as a 4d array.
+     * The Board is divided into 3x3 sub-boards, each being a 3x3 array. */
+    private final SquareFill[][][][] squares = new SquareFill[3][3][3][3];
     /** The status of each sub-board; EMPTY means nobody has claimed it yet. */
-    private final SquareFill[] subBoards = new SquareFill[9];
+    private final SquareFill[][] subBoards = new SquareFill[3][3];
     /** A list of square coordinates, in order of the moves made on them. */
     private final Stack<int[]> moves = new Stack<>();
     /** The winner player's ID. Negative if neither player has won. */
@@ -23,26 +23,31 @@ public class Board {
 
     /** Initializes a game Board by making all squares empty. */
     public Board() {
-        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
-            for (int x = 0; x < 3; x += 1) {
-                for (int y = 0; y < 3; y += 1) {
-                    squares[numBoard][x][y] = SquareFill.EMPTY;
+        for (int boardX = 0; boardX < 3; boardX += 1) {
+            for (int boardY = 0; boardY < 3; boardY += 1) {
+                for (int x = 0; x < 3; x += 1) {
+                    for (int y = 0; y < 3; y += 1) {
+                        squares[boardX][boardY][x][y] = SquareFill.EMPTY;
+                    }
                 }
+                subBoards[boardX][boardY] = SquareFill.EMPTY;
             }
-            subBoards[numBoard] = SquareFill.EMPTY;
         }
     }
 
     /** Initializes a new board by deep-copying all attributes of an existing Board. */
     public Board(Board b) {
-        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
-            for (int x = 0; x < 3; x += 1) {
-                for (int y = 0; y < 3; y += 1) {
-                    squares[numBoard][x][y] = b.getSquare(numBoard, x, y);
+        for (int boardX = 0; boardX < 3; boardX += 1) {
+            for (int boardY = 0; boardY < 3; boardY += 1) {
+                for (int x = 0; x < 3; x += 1) {
+                    for (int y = 0; y < 3; y += 1) {
+                        squares[boardX][boardY][x][y] = b.squares[boardX][boardY][x][y];
+                    }
                 }
+                subBoards[boardX][boardY] = b.subBoards[boardX][boardY];
             }
-            subBoards[numBoard] = b.subBoards[numBoard];
         }
+        moves.addAll(b.moves);
         winner = b.getWinner();
     }
 
@@ -51,11 +56,12 @@ public class Board {
     public boolean makeMove(int[] coords, int pid) {
         if (isLegal(coords)) {
             if (pid == 0) {
-                squares[coords[0]][coords[1]][coords[2]] = SquareFill.X;
+                squares[coords[0]][coords[1]][coords[2]][coords[3]] = SquareFill.X;
             } else {
-                squares[coords[0]][coords[1]][coords[2]] = SquareFill.O;
+                squares[coords[0]][coords[1]][coords[2]][coords[3]] = SquareFill.O;
             }
             moves.add(coords);
+            updateWinner(coords);
             return true;
         }
         return false;
@@ -67,139 +73,172 @@ public class Board {
         if (moves.size() >= n && winner < 0) {
             for (int i = 0; i < n; i += 1) {
                 int[] last = moves.pop();
-                squares[last[0]][last[1]][last[2]] = SquareFill.EMPTY;
+                squares[last[0]][last[1]][last[2]][last[3]] = SquareFill.EMPTY;
+                subBoards[last[0]][last[1]] = SquareFill.EMPTY;
             }
             return true;
         }
         return false;
     }
 
-    /** Returns the player ID of the player who has won the game.
-     * Returns -1 if there are no winners yet. If there is a winner,
-     * changes the appropriate line to WIN_X or WIN_O, and saves the ID. */
-    public int winner() {
-        if (winner >= 0) return winner;
-        ArrayList<Line> winningLines = new ArrayList<>();
-        for (Line l : Line.lines()) {
-            if (l.isWinner(this)) {
-                winningLines.add(l);
-            }
-        }
-        if (!winningLines.isEmpty()) {
-            SquareFill winType = winningLines.get(0).headType(this);
-            if (winType == SquareFill.X) {
+    /** For the given move coordinates, checks if the subBoard has been won, and
+     * updates its contents accordingly. Also checks and updates the overall board.*/
+    public void updateWinner(int[] moveCoords) {
+        int boardX = moveCoords[0], boardY = moveCoords[1];
+        subBoards[boardX][boardY] = checkThreeByThree(squares[boardX][boardY]);
+        if (subBoards[boardX][boardY] != SquareFill.EMPTY) {
+            SquareFill overallResult = checkThreeByThree(subBoards);
+            if (overallResult == SquareFill.X) {
                 winner = 0;
-            } else if (winType == SquareFill.O) {
+            } else if (overallResult == SquareFill.O) {
                 winner = 1;
             }
-            for (Line l : winningLines) {
-                for (int[] coords : l) {
-                    makeWinSquare(coords);
+        }
+    }
+
+    /** Checks if a 3x3 board has a winner, and returns it.
+     * If none, returns EMPTY, and if the board is full, returns DRAW. */
+    private static SquareFill checkThreeByThree(SquareFill[][] subBoard) {
+        for (int i = 0; i < 3; i += 1) {
+            if ((subBoard[i][0] == SquareFill.X || subBoard[i][0] == SquareFill.O)
+                    && subBoard[i][0] == subBoard[i][1]
+                    && subBoard[i][1] == subBoard[i][2]) {
+                return subBoard[i][0];
+            }
+        }
+        for (int j = 0; j < 3; j += 1) {
+            if ((subBoard[0][j] == SquareFill.X || subBoard[0][j] == SquareFill.O)
+                    && subBoard[0][j] == subBoard[1][j]
+                    && subBoard[1][j] == subBoard[2][j]) {
+                return subBoard[0][j];
+            }
+        }
+        if ((subBoard[0][0] == SquareFill.X || subBoard[0][0] == SquareFill.O)
+                && subBoard[0][0] == subBoard[1][1]
+                && subBoard[1][1] == subBoard[2][2]) {
+            return subBoard[0][0];
+        }
+        if ((subBoard[0][2] == SquareFill.X || subBoard[0][2] == SquareFill.O)
+                && subBoard[0][2] == subBoard[1][1]
+                && subBoard[1][1] == subBoard[2][0]) {
+            return subBoard[0][2];
+        }
+        for (int i = 0; i < 3; i += 1) {
+            for (int j = 0; j < 3; j += 1) {
+                if (subBoard[i][j] == SquareFill.EMPTY) {
+                    return SquareFill.EMPTY;
                 }
             }
         }
-        return winner;
+        return SquareFill.DRAW;
     }
 
-    /** Returns the current winner, without modifying the board or 'winner'. */
-    public int getWinner() {
-        if (winner >= 0) return winner;
-        for (Line l : Line.lines()) {
-            if (l.isWinner(this)) {
-                SquareFill winType = l.headType(this);
-                if (winType == SquareFill.X) {
-                    return 0;
-                } else if (winType == SquareFill.O) {
-                    return 1;
-                }
-            }
-        }
-        return -1;
-    }
-
-    /** Changes the type of the square at [x, y, z] to its winner version. */
-    private void makeWinSquare(int[] coords) {
-        SquareFill s = getSquare(coords);
-        if (s == SquareFill.X) {
-            squares[coords[0]][coords[1]][coords[2]] = SquareFill.X_WIN;
-        } else if (s == SquareFill.O) {
-            squares[coords[0]][coords[1]][coords[2]] = SquareFill.O_WIN;
-        }
-    }
-
-    /** Returns whether a legal move is possible at [numBoard, x, y].
+    /** Returns whether a legal move is possible at [boardX, boardY, x, y].
      * Returns false otherwise, or if the coordinates are invalid. */
     private boolean isLegal(int[] coords) {
-        if (coords == null || coords.length != 3) {
+        if (coords == null || coords.length != 4) {
             return false;
         }
-        int numBoard = coords[0], x = coords[1], y = coords[2];
-        if (!validSquare(numBoard, x, y)
-                || subBoards[numBoard] != SquareFill.EMPTY
-                || squares[numBoard][x][y] != SquareFill.EMPTY) {
+        int nextBoardX = coords[0], nextBoardY = coords[1],
+            nextX = coords[2], nextY = coords[3];
+        if (!validSquare(nextBoardX, nextBoardY, nextX, nextY)
+                || subBoards[nextBoardX][nextBoardY] != SquareFill.EMPTY
+                || squares[nextBoardX][nextBoardY][nextX][nextY] != SquareFill.EMPTY) {
             return false;
         }
         if (moves.size() > 0) {
             int[] lastCoords = moves.peek();
-            int lastBoard = lastCoords[0],
-                lastX = lastCoords[1],
-                lastY = lastCoords[2];
-            int nextBoard = lastY * 3 + lastX;
+            int lastBoardX = lastCoords[0],
+                lastBoardY = lastCoords[1],
+                lastX = lastCoords[2],
+                lastY = lastCoords[3];
             // If both the previous board and the new board are not filled, then
-            // the next move must be in nextBoard. Else, can be anywhere.
-            if (subBoards[lastBoard] == SquareFill.EMPTY
-                    && subBoards[nextBoard] == SquareFill.EMPTY
-                    && numBoard != nextBoard) {
-                return false;
+            // the next move must be in the board specified by lastX and lastY.
+            // Else, can be anywhere.
+            if (subBoards[lastBoardX][lastBoardY] == SquareFill.EMPTY
+                    && subBoards[lastX][lastY] == SquareFill.EMPTY) {
+                return nextBoardX == lastX && nextBoardY == lastY;
             }
         }
         return true;
     }
 
-    /** Draws all squares at their locations. */
-    public void drawAll(Graphics g) {
-        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
+    /** Returns a list of all legal moves in the board. If both the previous
+     *  board and the new board are not filled, then the next move must be in
+     *  the board specified by lastX and lastY. Else, can be anywhere. */
+    public ArrayList<int[]> legalMoves() {
+        if (moves.size() == 0) {
+            return emptySquares();
+        }
+        int[] lastCoords = moves.peek();
+        int lastBoardX = lastCoords[0],
+                lastBoardY = lastCoords[1],
+                lastX = lastCoords[2],
+                lastY = lastCoords[3];
+        if (subBoards[lastBoardX][lastBoardY] == SquareFill.EMPTY
+                && subBoards[lastX][lastY] == SquareFill.EMPTY) {
+            ArrayList<int[]> legal = new ArrayList<>();
             for (int x = 0; x < 3; x += 1) {
                 for (int y = 0; y < 3; y += 1) {
-                    drawSquare(new int[]{numBoard, x, y}, g);
+                    if (squares[lastX][lastY][x][y] == SquareFill.EMPTY) {
+                        legal.add(new int[]{lastX, lastY, x, y});
+                    }
                 }
             }
-        }
-        for (int numBoard = 0; numBoard < 9; numBoard += 1) {
-            drawSubBoard(numBoard, g);
+            return legal;
+        } else {
+            return emptySquares();
         }
     }
 
-    /** Draws the square at [numBoard, x, y] on G, depending on its SquareFill. */
+    /** Returns a list of all empty squares in empty subBoards. */
+    private ArrayList<int[]> emptySquares() {
+        ArrayList<int[]> empty = new ArrayList<>();
+        for (int boardX = 0; boardX < 3; boardX += 1) {
+            for (int boardY = 0; boardY < 3; boardY += 1) {
+                if (subBoards[boardX][boardY] == SquareFill.EMPTY) {
+                    for (int x = 0; x < 3; x += 1) {
+                        for (int y = 0; y < 3; y += 1) {
+                            if (squares[boardX][boardY][x][y] == SquareFill.EMPTY) {
+                                empty.add(new int[]{boardX, boardY, x, y});
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return empty;
+    }
+
+    /** Draws all squares at their locations. */
+    public void drawAll(Graphics g) {
+        for (int boardX = 0; boardX < 3; boardX += 1) {
+            for (int boardY = 0; boardY < 3; boardY += 1) {
+                for (int x = 0; x < 3; x += 1) {
+                    for (int y = 0; y < 3; y += 1) {
+                        drawSquare(new int[]{boardX, boardY, x, y}, g);
+                    }
+                }
+                drawSubBoard(boardX, boardY, g);
+            }
+        }
+    }
+
+    /** Draws the square at [boardX, boardY, x, y] on G, as X, O or EMPTY. */
     public void drawSquare(int[] coords, Graphics g) {
         int[] corner = squarePixels(coords);
         int px = corner[0], py = corner[1];
 
+        g.setColor(bgColor);
+        g.fillRect(px, py, squareWidth, squareWidth);
         SquareFill s = getSquare(coords);
-        switch (s) {
-            case X:
-                g.setColor(bgColor);
-                g.fillRect(px, py, squareWidth, squareWidth);
-                drawX(px, py, g); break;
-            case X_WIN:
-                g.setColor(new Color(255, 255, 0));
-                g.fillRect(px, py, squareWidth, squareWidth);
-                drawX(px, py, g); break;
-            case O:
-                g.setColor(bgColor);
-                g.fillRect(px, py, squareWidth, squareWidth);
-                drawO(px, py, g, bgColor); break;
-            case O_WIN:
-                Color yellow = new Color(255, 255, 0);
-                g.setColor(yellow);
-                g.fillRect(px, py, squareWidth, squareWidth);
-                drawO(px, py, g, yellow); break;
-            case EMPTY:
-                g.setColor(bgColor);
-                g.fillRect(px, py, squareWidth, squareWidth);
+        if (s == SquareFill.X) {
+            drawX(px, py, squareWidth, g);
+        } else if (s == SquareFill.O) {
+            drawO(px, py, squareWidth, g);
         }
 
-        int x = coords[0], y = coords[1];
+        int x = coords[2], y = coords[3];
         g.setColor(new Color(0, 0, 0));
         if (x > 0) {
             g.drawLine(px, py, px, py + squareWidth);
@@ -215,15 +254,48 @@ public class Board {
         }
     }
 
-    /** Draws an O at pixels PX and PY, on G. Its center is colored BG. */
-    private void drawO(int px, int py, Graphics g, Color bg) {
-        int outerDelta = squareWidth / 5,
+    /** Draws the subBoard at [boardX, boardY] on G, as X, O, DRAW, or EMPTY. */
+    public void drawSubBoard(int boardX, int boardY, Graphics g) {
+        int[] corner = squarePixels(new int[]{boardX, boardY, 0, 0});
+        int px = corner[0], py = corner[1];
+
+        SquareFill s = subBoards[boardX][boardY];
+        if (s != SquareFill.EMPTY) {
+            g.setColor(new Color(0f, 0f, 0f, 0.1f));
+            g.fillRect(px, py, squareWidth * 3, squareWidth * 3);
+            if (s == SquareFill.X) {
+                drawX(px, py, squareWidth * 3, g);
+            } else if (s == SquareFill.O) {
+                drawO(px, py, squareWidth * 3, g);
+            }
+        }
+
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setStroke(new BasicStroke(4));
+        g2d.setColor(new Color(0, 0, 0));
+        if (boardX > 0) {
+            g.drawLine(px, py, px, py + squareWidth);
+        }
+        if (boardY > 0) {
+            g.drawLine(px, py, px + squareWidth, py);
+        }
+        if (boardX < 3) {
+            g.drawLine(px + squareWidth, py, px + squareWidth, py + squareWidth);
+        }
+        if (boardY < 3) {
+            g.drawLine(px, py + squareWidth, px + squareWidth, py + squareWidth);
+        }
+    }
+
+    /** Draws an O at pixels PX and PY, on G. Nested in a square of given WIDTH. */
+    private void drawO(int px, int py, int width, Graphics g) {
+        int outerDelta = width / 5,
             outerDiameter = outerDelta * 3,
-            innerDelta = squareWidth / 4,
-            innerDiameter = squareWidth / 2;
+            innerDelta = width / 4,
+            innerDiameter = width / 2;
         g.setColor(new Color(0, 0, 150));
         g.fillOval(px + outerDelta, py + outerDelta, outerDiameter, outerDiameter);
-        g.setColor(bg);
+        g.setColor(bgColor);
         g.fillOval(px + innerDelta, py + innerDelta, innerDiameter, innerDiameter);
         g.setColor(new Color(0, 0, 0));
         g.drawOval(px + outerDelta, py + outerDelta, outerDiameter, outerDiameter);
@@ -231,14 +303,14 @@ public class Board {
     }
 
     /** Draws an X at pixels PX and PY, on G. */
-    private void drawX(int px, int py, Graphics g) {
-        int bigDelta = squareWidth / 4,
-            smallDelta = squareWidth / 5,
+    private void drawX(int px, int py, int width, Graphics g) {
+        int bigDelta = width / 4,
+            smallDelta = width / 5,
             diff = bigDelta - smallDelta;
         int x1 = px + bigDelta,
-            x2 = px + (squareWidth/2),
-            x3 = px + squareWidth - bigDelta,
-            x4 = px + squareWidth - smallDelta,
+            x2 = px + (width/2),
+            x3 = px + width - bigDelta,
+            x4 = px + width - smallDelta,
             x5 = x2 + diff,
             x6 = x4,
             x7 = x3,
@@ -248,12 +320,12 @@ public class Board {
             x11 = x2 - diff,
             x12 = x10;
         int y1 = py + smallDelta,
-                y2 = py + (squareWidth/2) - diff,
+                y2 = py + (width/2) - diff,
                 y3 = y1,
                 y4 = py + bigDelta,
-                y5 = py + (squareWidth/2),
-                y6 = py + squareWidth - bigDelta,
-                y7 = py + squareWidth - smallDelta,
+                y5 = py + (width/2),
+                y6 = py + width - bigDelta,
+                y7 = py + width - smallDelta,
                 y8 = y5 + diff,
                 y9 = y7,
                 y10 = y6,
@@ -273,11 +345,9 @@ public class Board {
         }
     }
 
-    /** Returns the top-left pixel for the square at [numBoard, x, y]. */
+    /** Returns the top-left pixel for the square at [boardX, boardY, x, y]. */
     private static int[] squarePixels(int[] coords) {
-        int numBoard = coords[0], x = coords[1], y = coords[2];
-        int boardX = numBoard % 3,
-            boardY = numBoard / 3;
+        int boardX = coords[0], boardY = coords[1], x = coords[1], y = coords[2];
         int boardPX = squareWidth + squareWidth * 3 * boardX,
             boardPY = squareWidth + squareWidth * 3 * boardY;
         int px = boardPX + squareWidth * x,
@@ -286,54 +356,46 @@ public class Board {
         return new int[]{px, py};
     }
 
-    /** Returns the square type at (numBoard, x, y). Null if invalid. */
-    public SquareFill getSquare(int numBoard, int x, int y) {
-        if (validSquare(numBoard, x, y)) {
-            return squares[numBoard][x][y];
+    /** Returns the square type at (boardX, boardY, x, y). Null if invalid. */
+    public SquareFill getSquare(int boardX, int boardY, int x, int y) {
+        if (validSquare(boardX, boardY, x, y)) {
+            return squares[boardX][boardY][x][y];
         }
         return null;
     }
 
-    /** Returns the square type at coords = [numBoard, x, y]. Null if invalid. */
+    /** Returns the square type at [boardX, boardY, x, y]. Null if invalid. */
     public SquareFill getSquare(int[] coords) {
-        if (coords == null || coords.length != 3) {
+        if (coords == null || coords.length != 4) {
             return null;
         }
-        return getSquare(coords[0], coords[1], coords[2]);
+        return getSquare(coords[0], coords[1], coords[2], coords[3]);
     }
 
-    /** Returns whether the coordinates (x, y, z) are valid. */
-    private boolean validSquare(int numBoard, int x, int y) {
-        return x < 3 && y < 3 && numBoard < 3
-                && x >= 0 && y >= 0 && numBoard >= 0;
+    /** Returns whether the coordinates (boardX, boardY, x, y) are valid. */
+    private boolean validSquare(int boardX, int boardY, int x, int y) {
+        return x < 3 && y < 3 && boardX < 3 && boardY < 3
+                && x >= 0 && y >= 0 && boardX >= 0 && boardY >= 0;
     }
 
-    /** Returns a list of all empty squares in the board. */
-    public ArrayList<int[]> emptySquares() {
-        ArrayList<int[]> empty = new ArrayList<>();
-        for (int x = 0; x < cubeLength; x += 1) {
-            for (int y = 0; y < cubeLength; y += 1) {
-                for (int z = 0; z < cubeLength; z += 1) {
-                    if (squares[x][y][z] == SquareFill.EMPTY) {
-                        empty.add(new int[]{x, y, z});
-                    }
-                }
-            }
-        }
-        return empty;
+    /** Returns the current winner; negative if no one has won this board. */
+    public int getWinner() {
+        return winner;
     }
 
     @Override
     public String toString() {
         String str = "";
-        for (int z = 0; z < cubeLength; z += 1) {
-            for (int y = 0; y < cubeLength; y += 1) {
-                for (int x = 0; x < cubeLength; x += 1) {
-                    str += getSquare(x, y, z).toString() + " ";
+        for (int boardX = 0; boardX < 3; boardX += 1) {
+            for (int boardY = 0; boardY < 3; boardY += 1) {
+                for (int y = 0; y < 3; y += 1) {
+                    for (int x = 0; x < 3; x += 1) {
+                        str += squares[boardX][boardY][x][y].toString() + " ";
+                    }
+                    str += "\n";
                 }
                 str += "\n";
             }
-            str += "\n";
         }
         return str;
     }
@@ -350,20 +412,21 @@ public class Board {
                 return "o";
             }
         },
-        O_WIN {
-            public String toString() {
-                return "O";
-            }
-        },
         X {
             public String toString() {
                 return "x";
             }
         },
-        X_WIN {
-            public String toString() {
-                return "X";
-            }
-        }
+        DRAW
+//        O_WIN {
+//            public String toString() {
+//                return "O";
+//            }
+//        },
+//        X_WIN {
+//            public String toString() {
+//                return "X";
+//            }
+//        },
     }
 }

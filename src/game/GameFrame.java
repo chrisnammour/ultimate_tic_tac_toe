@@ -66,7 +66,7 @@ public class GameFrame extends Canvas implements Runnable {
     @Override
     public void run() {
         looping = true;
-        while (board.winner() < 0 && !terminate) {
+        while (board.getWinner() < 0 && !terminate) {
             int[] moveCoords = players[currPlayerID].getMove(board);
             boolean moveMade = board.makeMove(moveCoords, currPlayerID);
             while (!moveMade && !terminate) {
@@ -118,7 +118,7 @@ public class GameFrame extends Canvas implements Runnable {
         board.drawAll(g);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 48));
         int width = gui.windowWidth();
-        if (board.winner() == 0) {
+        if (board.getWinner() == 0) {
             g.drawString("Player 1 wins!", width * 11 / 30, squareWidth * 4 / 5);
         } else {
             g.drawString("Player 2 wins!", width * 11 / 30, squareWidth * 4 / 5);

@@ -61,8 +61,7 @@ public class InputMouse implements MouseListener {
         int x = squareX % 3,
             y = squareY % 3,
             boardX = squareX / 3,
-            boardY = squareY / 3,
-            numBoard = 3 * boardY + boardX;
-        return new int[]{numBoard, x, y};
+            boardY = squareY / 3;
+        return new int[]{boardX, boardY, x, y};
     }
 }
