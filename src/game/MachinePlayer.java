@@ -22,7 +22,6 @@ public class MachinePlayer extends Player {
 
     @Override
     public int[] getMove(Board b) {
-        foundMove = searchForThreeLine(b);
         if (foundMove != null) {
             return foundMove;
         }
@@ -42,35 +41,6 @@ public class MachinePlayer extends Player {
         }
         terminate = false;
         return decision;
-    }
-
-    /** Searches for a line where three of the squares are of one type, and the
-     * fourth is empty. Returns the empty square, or null if none exist.
-     * If multiple are found, returns one corresponding to this player's PID
-     * (if possible -- otherwise any of the remaining ones.) */
-    private int[] searchForThreeLine(Board b) {
-        int[] lastX = null, lastO = null;
-        for (Line l : Line.lines()) {
-            int[] e = l.lastEmpty(b);
-            SquareFill lType = SquareFill.EMPTY;
-            if (e != null) {
-                for (int[] s : l) {
-                    if (s != e) {
-                        lType = b.getSquare(s);
-                    }
-                }
-                if (lType == SquareFill.X) {
-                    lastX = e;
-                } else if (lType == SquareFill.O) {
-                    lastO = e;
-                }
-            }
-        }
-        if (pid == 0) {
-            return lastX != null ? lastX : lastO;
-        } else {
-            return lastO != null ? lastO : lastX;
-        }
     }
 
     /** Find a move from position BOARD and return its value, assuming
@@ -155,28 +125,16 @@ public class MachinePlayer extends Player {
         return minMove;
     }
 
-    /** Assigns a score to the board, more positive if in O's favor.
-     * Sums up all valid two-sequences of O's (one point each) and
-     * three-sequences (five points each). Also, adds 2 points for every O in
-     * the center squares. Subtracts respectively for X's. */
+    /** Assigns a score to the board, more positive if in O's favor. */
     private static int evaluateBoard(Board b) {
         int score = 0;
-        for (Line l : Line.lines()) {
-            int s = l.getScore(b);
-            if (s == Integer.MAX_VALUE || s == Integer.MIN_VALUE) {
-                return s;
-            }
-            score += s;
-        }
-        for (int x = 1; x < cubeLength - 1; x += 1) {
-            for (int y = 1; y < cubeLength - 1; y += 1) {
-                for (int z = 1; z < cubeLength - 1; z += 1) {
-                    SquareFill s = b.getSquare(x, y, z);
-                    if (s == SquareFill.O || s == SquareFill.O_WIN) {
-                        score += 1.5;
-                    } else if (s == SquareFill.X || s == SquareFill.X_WIN) {
-                        score -= 1.5;
-                    }
+        for (int boardX = 0; boardX < 3; boardX += 1) {
+            for (int boardY = 0; boardY < 3; boardY += 1) {
+                SquareFill s = b.getSubBoard(boardX, boardY);
+                if (s == SquareFill.O) {
+                    score += 1.5;
+                } else if (s == SquareFill.X) {
+                    score -= 1.5;
                 }
             }
         }
@@ -187,7 +145,7 @@ public class MachinePlayer extends Player {
      * squares still remaining in B. */
     private static int getDepth(Board b) {
         int numPossibilities = b.legalMoves().size();
-        return  7 - 4 * numPossibilities / ((int) Math.pow(cubeLength, 3));
+        return  7 - numPossibilities / 16;
     }
 
     @Override

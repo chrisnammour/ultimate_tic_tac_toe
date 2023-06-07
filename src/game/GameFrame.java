@@ -106,6 +106,7 @@ public class GameFrame extends Canvas implements Runnable {
         BufferStrategy bs = getBufferStrategy();
         Graphics g = bs.getDrawGraphics();
         board.drawSquare(coords, g);
+        board.drawSubBoard(coords, g);
         bs.show();
         g.dispose();
     }
@@ -119,9 +120,9 @@ public class GameFrame extends Canvas implements Runnable {
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 48));
         int width = gui.windowWidth();
         if (board.getWinner() == 0) {
-            g.drawString("Player 1 wins!", width * 11 / 30, squareWidth * 4 / 5);
+            g.drawString("Player 1 wins!", width / 4, squareWidth * 4 / 5);
         } else {
-            g.drawString("Player 2 wins!", width * 11 / 30, squareWidth * 4 / 5);
+            g.drawString("Player 2 wins!", width / 4, squareWidth * 4 / 5);
         }
         bs.show();
         g.dispose();

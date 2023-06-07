@@ -20,7 +20,7 @@ public class GUI extends Canvas {
     /** Initializes the outer window with a default size, centered on the screen.
      * Adds an inner GameFrame to it, which is saved and never changed. */
     GUI() {
-        window = new JFrame("3D XO");
+        window = new JFrame("Tico Taco Toco");
 
         int sideLength = 11 * squareWidth;
 

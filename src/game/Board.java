@@ -246,16 +246,21 @@ public class Board {
         if (y > 0) {
             g.drawLine(px, py, px + squareWidth, py);
         }
-        if (x < 3) {
+        if (x < 2) {
             g.drawLine(px + squareWidth, py, px + squareWidth, py + squareWidth);
         }
-        if (y < 3) {
+        if (y < 2) {
             g.drawLine(px, py + squareWidth, px + squareWidth, py + squareWidth);
         }
     }
 
+    /** Draws the subBoard which contains the given square [boardX, boardY, x, y]. */
+    public void drawSubBoard(int[] coords, Graphics g) {
+        drawSubBoard(coords[0], coords[1], g);
+    }
+
     /** Draws the subBoard at [boardX, boardY] on G, as X, O, DRAW, or EMPTY. */
-    public void drawSubBoard(int boardX, int boardY, Graphics g) {
+    private void drawSubBoard(int boardX, int boardY, Graphics g) {
         int[] corner = squarePixels(new int[]{boardX, boardY, 0, 0});
         int px = corner[0], py = corner[1];
 
@@ -274,17 +279,18 @@ public class Board {
         g2d.setStroke(new BasicStroke(4));
         g2d.setColor(new Color(0, 0, 0));
         if (boardX > 0) {
-            g.drawLine(px, py, px, py + squareWidth);
+            g.drawLine(px, py, px, py + squareWidth * 3);
         }
         if (boardY > 0) {
-            g.drawLine(px, py, px + squareWidth, py);
+            g.drawLine(px, py, px + squareWidth * 3, py);
         }
-        if (boardX < 3) {
-            g.drawLine(px + squareWidth, py, px + squareWidth, py + squareWidth);
+        if (boardX < 2) {
+            g.drawLine(px + squareWidth * 3, py, px + squareWidth * 3, py + squareWidth * 3);
         }
-        if (boardY < 3) {
-            g.drawLine(px, py + squareWidth, px + squareWidth, py + squareWidth);
+        if (boardY < 2) {
+            g.drawLine(px, py + squareWidth * 3, px + squareWidth * 3, py + squareWidth * 3);
         }
+        g2d.setStroke(new BasicStroke());
     }
 
     /** Draws an O at pixels PX and PY, on G. Nested in a square of given WIDTH. */
@@ -292,14 +298,17 @@ public class Board {
         int outerDelta = width / 5,
             outerDiameter = outerDelta * 3,
             innerDelta = width / 4,
-            innerDiameter = width / 2;
-        g.setColor(new Color(0, 0, 150));
-        g.fillOval(px + outerDelta, py + outerDelta, outerDiameter, outerDiameter);
-        g.setColor(bgColor);
-        g.fillOval(px + innerDelta, py + innerDelta, innerDiameter, innerDiameter);
-        g.setColor(new Color(0, 0, 0));
-        g.drawOval(px + outerDelta, py + outerDelta, outerDiameter, outerDiameter);
-        g.drawOval(px + innerDelta, py + innerDelta, innerDiameter, innerDiameter);
+            innerDiameter = width / 2,
+            midDiameter = (innerDiameter + outerDiameter) / 2,
+            midDelta = (innerDelta + outerDelta) / 2;
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setStroke(new BasicStroke((float) (outerDiameter - innerDiameter) / 2));
+        g2d.setColor(new Color(0, 0, 150));
+        g2d.drawOval(px + midDelta, py + midDelta, midDiameter, midDiameter);
+        g2d.setStroke(new BasicStroke());
+        g2d.setColor(new Color(0, 0, 0));
+        g2d.drawOval(px + outerDelta, py + outerDelta, outerDiameter, outerDiameter);
+        g2d.drawOval(px + innerDelta, py + innerDelta, innerDiameter, innerDiameter);
     }
 
     /** Draws an X at pixels PX and PY, on G. */
@@ -347,13 +356,21 @@ public class Board {
 
     /** Returns the top-left pixel for the square at [boardX, boardY, x, y]. */
     private static int[] squarePixels(int[] coords) {
-        int boardX = coords[0], boardY = coords[1], x = coords[1], y = coords[2];
+        int boardX = coords[0], boardY = coords[1], x = coords[2], y = coords[3];
         int boardPX = squareWidth + squareWidth * 3 * boardX,
             boardPY = squareWidth + squareWidth * 3 * boardY;
         int px = boardPX + squareWidth * x,
             py = boardPY + squareWidth * y;
 
         return new int[]{px, py};
+    }
+
+    /** Returns the square type at (boardX, boardY, x, y). Null if invalid. */
+    public SquareFill getSubBoard(int boardX, int boardY) {
+        if (boardX >= 0 && boardY >= 0 && boardX < 3 && boardY < 3) {
+            return subBoards[boardX][boardY];
+        }
+        return null;
     }
 
     /** Returns the square type at (boardX, boardY, x, y). Null if invalid. */
