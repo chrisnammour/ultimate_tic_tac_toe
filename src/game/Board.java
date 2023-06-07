@@ -67,6 +67,21 @@ public class Board {
         return false;
     }
 
+    /** For the given move coordinates, checks if the subBoard has been won, and
+     * updates its contents accordingly. Also checks and updates the overall board. */
+    private void updateWinner(int[] moveCoords) {
+        int boardX = moveCoords[0], boardY = moveCoords[1];
+        subBoards[boardX][boardY] = checkThreeByThree(squares[boardX][boardY]);
+        if (subBoards[boardX][boardY] != SquareFill.EMPTY) {
+            SquareFill overallResult = checkThreeByThree(subBoards);
+            if (overallResult == SquareFill.X) {
+                winner = 0;
+            } else if (overallResult == SquareFill.O) {
+                winner = 1;
+            }
+        }
+    }
+
     /** Undoes the last N moves made, if not in a winning state.
      * Returns whether the operation was successful. */
     public boolean undo(int n) {
@@ -79,21 +94,6 @@ public class Board {
             return true;
         }
         return false;
-    }
-
-    /** For the given move coordinates, checks if the subBoard has been won, and
-     * updates its contents accordingly. Also checks and updates the overall board.*/
-    public void updateWinner(int[] moveCoords) {
-        int boardX = moveCoords[0], boardY = moveCoords[1];
-        subBoards[boardX][boardY] = checkThreeByThree(squares[boardX][boardY]);
-        if (subBoards[boardX][boardY] != SquareFill.EMPTY) {
-            SquareFill overallResult = checkThreeByThree(subBoards);
-            if (overallResult == SquareFill.X) {
-                winner = 0;
-            } else if (overallResult == SquareFill.O) {
-                winner = 1;
-            }
-        }
     }
 
     /** Checks if a 3x3 board has a winner, and returns it.
@@ -365,12 +365,14 @@ public class Board {
         return new int[]{px, py};
     }
 
-    /** Returns the square type at (boardX, boardY, x, y). Null if invalid. */
-    public SquareFill getSubBoard(int boardX, int boardY) {
-        if (boardX >= 0 && boardY >= 0 && boardX < 3 && boardY < 3) {
-            return subBoards[boardX][boardY];
-        }
-        return null;
+    /** Returns the 3x3 array of subboards. */
+    public SquareFill[][] getSubBoards() {
+        return subBoards;
+    }
+
+    /** Returns the 3x3 sub board array at (boardX, boardY). */
+    public SquareFill[][] getSubBoard(int boardX, int boardY) {
+        return squares[boardX][boardY];
     }
 
     /** Returns the square type at (boardX, boardY, x, y). Null if invalid. */
@@ -403,16 +405,17 @@ public class Board {
     @Override
     public String toString() {
         String str = "";
-        for (int boardX = 0; boardX < 3; boardX += 1) {
-            for (int boardY = 0; boardY < 3; boardY += 1) {
-                for (int y = 0; y < 3; y += 1) {
+        for (int boardY = 0; boardY < 3; boardY += 1) {
+            for (int y = 0; y < 3; y += 1) {
+                for (int boardX = 0; boardX < 3; boardX += 1) {
                     for (int x = 0; x < 3; x += 1) {
                         str += squares[boardX][boardY][x][y].toString() + " ";
                     }
-                    str += "\n";
+                    str += " ";
                 }
                 str += "\n";
             }
+            str += "\n";
         }
         return str;
     }
@@ -428,13 +431,19 @@ public class Board {
             public String toString() {
                 return "o";
             }
+            public int countO() {
+                return 1;
+            }
         },
         X {
             public String toString() {
                 return "x";
             }
+            public int countX() {
+                return 1;
+            }
         },
-        DRAW
+        DRAW;
 //        O_WIN {
 //            public String toString() {
 //                return "O";
@@ -445,5 +454,13 @@ public class Board {
 //                return "X";
 //            }
 //        },
+
+        public int countX() {
+            return 0;
+        }
+
+        public int countO() {
+            return 0;
+        }
     }
 }

@@ -4,43 +4,52 @@
 
 <body style="font-family: serif; background-color: #EFEFEF; color: black; font-size: 14px; ">
 
-<h1> 3DXO </h1>
+<h1> Tico Taco Toco </h1>
 
 <p>
-    Just like regular XO, but three-dimensional (and four-sided).
+    A tic-tac-toe game comprised of tic-tac-toe games. Introduced and named by
+    Maya, on one particularly slow day in Mulford 240...
 </p>
 
 <br />
 
-<h2>Structure</h2>
+<h2>Objective</h2>
 <p>
     In a regular three-by-three XO grid, a player wins by placing three X's or O's
     in a line, either vertically, horizontally, or diagonally.<br />
-    In this version, each of the four grids similarly functions as a standalone grid,
-    where one can win by placing four matching pieces in a row. But there are more options.<br />
-    Here, one must imagine that the four grids are stacked on top of each other, to form a cube.
-    This is to say, the first grid is on top of the second, which is on top of the third, which is on top of the fourth.<br />
-    Then, any four aligned squares within this cube will form a valid winning line. <br />
+    In this version, each of the nine 3x3 grids similarly functions as a standalone grid,
+    where one can win by placing three matching pieces in a row. <br />
+    These nine sub-grids are themselves arranged in a 3x3 large grid, and the
+    objective is to win the large grid, as if it were a tic-tac-toe grid.<br />
+
+    If X wins a subgrid, then that subgrid is counted as an X in the large grid.<br />
     <br />
-    For instance, the top-left corners of all four grids, together form a valid line
-    (descending through the layers). Any such 'stacking' will work. <br />
-    Then, all remaining lines can be described as follows.
-    Start with any (regular) line on the leftmost grid. Traverse it from one end to the other.
-    But then, at each new piece, move one grid to the right. <br />
-    In doing so, you are going down through the cube diagonally. <br />
-    <br />
-    Due to the lack of drawings in this tutorial, you are encouraged to play around with it to see what I mean. <br />
+    In summary, to win the game, one must win three sub-grids in a row. <br />
 </p>
 
 <br />
 
-<h2>Gameplay</h2>
+<h2>Rules</h2>
 <p>
     As in regular XO, players take turns placing their pieces on the board to try and make lines. <br />
-    The first one to make a line (as detailed above) wins. <br />
+    However their legal moves are limited by what the opponent has placed. <br />
     <br />
-    The game can be played with 2 players, in which case two people take turns with the mouse. <br />
-    One can also play the game alone, against a computer-controlled player. <br />
+    The first move can be played anywhere. Then, any subsequent move must be in the
+    sub-board specified by the opponent's previous move: specifically, the sub-board
+    whose position in the large board is the same as the previous move's position in its sub-board.<br />
+    For instance, if player 1 starts in the top-left corner of the middle sub-board (or any other),
+    then player 2 must play somewhere in the top-left sub-board.<br />
+    There are two exceptions to this rule:
+</p>
+<ul>
+    <li>If the next board is already completed (somebody won it, or it is full),
+        then the next move can be anywhere.</li>
+    <li>If the opponent's last move was a winning move (meaning it completed a sub-board),
+        then the next move can be anywhere.</li>
+</ul>
+<p>
+    Note that "anywhere" denotes any empty square in a sub-board that has not been completed yet.
+    This is to say, once somebody wins a board, it can no longer be played in. <br />
 </p>
 
 <br />
@@ -49,7 +58,7 @@
 
 <p>
     Players use the mouse to place pieces. Simply click on the desired square to place a piece;
-    it will automatically match the current player (X or O). <br />
+    it will automatically match the current player (X or O). Only legal moves will be processed. <br />
     <br />
     If the game has not been won yet, you can click on Options > Undo to revert to the previous move. <br />
     When playing alone, this will undo the CPU's move as well as the player's. <br />
@@ -59,8 +68,6 @@
     For two-player games, you can choose whether X or O starts,
     and decide who controls which amongst yourselves.<br />
 </p>
-
-<br />
 
 </body>
 </html>

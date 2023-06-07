@@ -26,7 +26,6 @@ public class MachinePlayer extends Player {
             return foundMove;
         }
         Board newBoard = new Board(b);
-        int numPossibilities = b.legalMoves().size();
         if (pid == 0) {
             findMinMove(newBoard, getDepth(b), true, -INFTY, INFTY);
         } else {
@@ -36,8 +35,9 @@ public class MachinePlayer extends Player {
         int[] decision = foundMove;
         foundMove = null;
         if (decision == null) {
-            int i = randomizer.nextInt(numPossibilities);
-            decision = b.legalMoves().get(i);
+            ArrayList<int[]> legalMoves = b.legalMoves();
+            int i = randomizer.nextInt(legalMoves.size());
+            decision = legalMoves.get(i);
         }
         terminate = false;
         return decision;
@@ -127,25 +127,73 @@ public class MachinePlayer extends Player {
 
     /** Assigns a score to the board, more positive if in O's favor. */
     private static int evaluateBoard(Board b) {
-        int score = 0;
+        int score = evaluateThreeByThree(b.getSubBoards(), true);
+        if (score == Integer.MAX_VALUE || score == Integer.MIN_VALUE) {
+            return score;
+        }
         for (int boardX = 0; boardX < 3; boardX += 1) {
             for (int boardY = 0; boardY < 3; boardY += 1) {
-                SquareFill s = b.getSubBoard(boardX, boardY);
-                if (s == SquareFill.O) {
-                    score += 1.5;
-                } else if (s == SquareFill.X) {
-                    score -= 1.5;
-                }
+                score += evaluateThreeByThree(b.getSubBoard(boardX, boardY), false);
             }
         }
         return score;
+    }
+
+    /** Assigns a score to a 3x3 board, depending on whether it's the full board.
+     * Checks all lines and gives each one a score according to win potential. */
+    private static int evaluateThreeByThree(SquareFill[][] board, boolean fullBoard) {
+        int score = 0;
+        for (int[] lineCount : lineCounts(board)) {
+            int countO = lineCount[0], countX = lineCount[1];
+            if (countO == 3) {
+                return fullBoard ? Integer.MAX_VALUE : 50;
+            } else if (countO == 2 && countX == 0) {
+                score += fullBoard ? 100 : 10;
+            } else if (countO == 1 && countX == 0) {
+                score += fullBoard ? 50 : 2;
+            } else if (countO == 0 && countX == 1) {
+                score += fullBoard ? -50 : -2;
+            } else if (countO == 0 && countX == 2) {
+                score += fullBoard ? -100 : -10;
+            } else if (countX == 3) {
+                return fullBoard ? Integer.MIN_VALUE : -50;
+            }
+        }
+        return score;
+    }
+
+    /** Returns the number of X's and O's on each of the 8 lines of the board. */
+    private static int[][] lineCounts(SquareFill[][] board) {
+        int[][] counts = new int[8][2];
+        int i = 0, countO, countX;
+        for (; i < 3; i += 1) {
+            countO = board[i][0].countO() + board[i][1].countO() + board[i][2].countO();
+            countX = board[i][0].countX() + board[i][1].countX() + board[i][2].countX();
+            counts[i] = new int[]{countO, countX};
+        }
+        for (int j = 0; j < 3; i += 1, j += 1) {
+            countO = board[0][j].countO() + board[1][j].countO() + board[2][j].countO();
+            countX = board[0][j].countX() + board[1][j].countX() + board[2][j].countX();
+            counts[i] = new int[]{countO, countX};
+        }
+        countO = board[0][0].countO() + board[1][1].countO() + board[2][2].countO();
+        countX = board[0][0].countX() + board[1][1].countX() + board[2][2].countX();
+        counts[6] = new int[]{countO, countX};
+
+        countO = board[0][2].countO() + board[1][1].countO() + board[2][0].countO();
+        countX = board[0][2].countX() + board[1][1].countX() + board[2][0].countX();
+        counts[7] = new int[]{countO, countX};
+        return counts;
     }
 
     /** Returns the max search depth, calculated from the number of empty
      * squares still remaining in B. */
     private static int getDepth(Board b) {
         int numPossibilities = b.legalMoves().size();
-        return  7 - numPossibilities / 16;
+        if (numPossibilities > 9) {
+            return 3;
+        }
+        return 5;
     }
 
     @Override

@@ -3,7 +3,7 @@ package game;
 import java.awt.*;
 import java.util.Random;
 
-/** 3D naughts and crosses.
+/** Tico Taco Toco. A tic-tac-toe game comprised of tic-tac-toe games.
  * @author Christopher Nammour.
  * Here I manage initialization of the game, with one master GUI window,
  * and its inner GameFrame for the game mechanics and updating graphics.

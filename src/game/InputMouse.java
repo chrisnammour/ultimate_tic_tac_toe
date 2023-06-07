@@ -50,7 +50,7 @@ public class InputMouse implements MouseListener {
 
     }
 
-    /** Returns the integer coordinates [board, x, y] corresponding to the given
+    /** Returns the integer coordinates [boardX, boardY, x, y] corresponding to the given
      * pixel coordinates (px, py). Null if not on a square. */
     private static int[] squareCoords(int px, int py) {
         int squareX = px / squareWidth - 1;
