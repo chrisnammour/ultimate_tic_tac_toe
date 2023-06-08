@@ -151,20 +151,19 @@ public class GameFrame extends Canvas implements Runnable {
      * If single-player, and it's the human's turn, undoes two moves.
      * Otherwise, only undoes 1. Only happens if board.undo() returns true. */
     public void undoMoves() {
-        boolean succeeded = false;
-        int startPlayer = currPlayerID;
-        int numPlayers = 1;
-        if (players[1] instanceof HumanPlayer) {
-            succeeded = board.undo(1);
-            startPlayer = 1 - currPlayerID;
-            numPlayers = 2;
-        } else if (currPlayerID == 0 || board.getWinner() != Board.SquareFill.EMPTY) {
-            succeeded = board.undo(2);
+        stopLoop();
+        int lastPlayedID = 1 - currPlayerID;
+        int nextStartPlayer = currPlayerID;
+        if (players[lastPlayedID] instanceof HumanPlayer) {
+            if (board.undo(1)) {
+                nextStartPlayer = 1 - currPlayerID;
+            }
+        } else {
+            board.undo(2);
         }
-        if (succeeded) {
-            stopLoop();
-            newRound(numPlayers, startPlayer, board);
-        }
+        int numPlayers = ((players[0] instanceof HumanPlayer) ? 1 : 0)
+                        + ((players[1] instanceof HumanPlayer) ? 1 : 0);
+        newRound(numPlayers, nextStartPlayer, board);
     }
 }
 
