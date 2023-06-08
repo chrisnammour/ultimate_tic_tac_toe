@@ -66,7 +66,7 @@ public class GameFrame extends Canvas implements Runnable {
     @Override
     public void run() {
         looping = true;
-        while (board.getWinner() < 0 && !terminate) {
+        while (board.getWinner() == Board.SquareFill.EMPTY && !terminate) {
             int[] moveCoords = players[currPlayerID].getMove(board);
             boolean moveMade = board.makeMove(moveCoords, currPlayerID);
             while (!moveMade && !terminate) {
@@ -119,10 +119,13 @@ public class GameFrame extends Canvas implements Runnable {
         board.drawAll(g);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 48));
         int width = gui.windowWidth();
-        if (board.getWinner() == 0) {
-            g.drawString("Player 1 wins!", width / 4, squareWidth * 4 / 5);
-        } else {
-            g.drawString("Player 2 wins!", width / 4, squareWidth * 4 / 5);
+        switch (board.getWinner()) {
+            case X:
+                g.drawString("Player 1 wins!", width / 4, squareWidth * 4 / 5); break;
+            case O:
+                g.drawString("Player 2 wins!", width / 4, squareWidth * 4 / 5); break;
+            case DRAW:
+                g.drawString("It's a draw...", width / 4, squareWidth * 4 / 5); break;
         }
         bs.show();
         g.dispose();
@@ -148,8 +151,6 @@ public class GameFrame extends Canvas implements Runnable {
      * If single-player, and it's the human's turn, undoes two moves.
      * Otherwise, only undoes 1. Only happens if board.undo() returns true. */
     public void undoMoves() {
-        BufferStrategy bs = getBufferStrategy();
-        Graphics g = bs.getDrawGraphics();
         boolean succeeded = false;
         int startPlayer = currPlayerID;
         int numPlayers = 1;
@@ -157,14 +158,12 @@ public class GameFrame extends Canvas implements Runnable {
             succeeded = board.undo(1);
             startPlayer = 1 - currPlayerID;
             numPlayers = 2;
-        } else if (currPlayerID == 0) {
+        } else if (currPlayerID == 0 || board.getWinner() != Board.SquareFill.EMPTY) {
             succeeded = board.undo(2);
         }
         if (succeeded) {
             stopLoop();
             newRound(numPlayers, startPlayer, board);
-            bs.show();
-            g.dispose();
         }
     }
 }

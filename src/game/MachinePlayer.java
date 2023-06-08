@@ -32,6 +32,10 @@ public class MachinePlayer extends Player {
             findMaxMove(newBoard, getDepth(b), true, -INFTY, INFTY);
         }
 
+        if (terminate) {
+            return null;
+        }
+
         int[] decision = foundMove;
         foundMove = null;
         if (decision == null) {
@@ -56,27 +60,38 @@ public class MachinePlayer extends Player {
             return -INFTY;
         }
         switch (board.getWinner()) {
-            case 0:
-                return -INFTY + depth;
-            case 1:
-                return INFTY - depth;
+            case X:
+                return -INFTY;
+            case O:
+                return INFTY;
         }
         if (depth == 0) {
             return evaluateBoard(board);
         }
-        int score;
-        int maxMove = -INFTY;
         ArrayList<int[]> moves = board.legalMoves();
         for (int[] move : moves) {
             board.makeMove(move, 1);
+            SquareFill winner = board.getWinner();
+            board.undo(1);
+            if (winner == SquareFill.O) {
+                if (saveMove) {
+                    foundMove = move;
+                }
+                return INFTY;
+            }
+        }
+        int score;
+        int maxMove = -INFTY;
+        for (int[] move : moves) {
+            board.makeMove(move, 1);
             score = findMinMove(board, depth - 1, false, alpha, beta);
+            board.undo(1);
             if (score > maxMove) {
                 alpha = maxMove = score;
                 if (saveMove) {
                     foundMove = move;
                 }
             }
-            board.undo(1);
             if (alpha >= beta) {
                 return score;
             }
@@ -97,27 +112,38 @@ public class MachinePlayer extends Player {
             return INFTY;
         }
         switch (board.getWinner()) {
-            case 0:
-                return -INFTY + depth;
-            case 1:
-                return INFTY - depth;
+            case X:
+                return -INFTY;
+            case O:
+                return INFTY;
         }
         if (depth == 0) {
             return evaluateBoard(board);
         }
-        int score;
-        int minMove = INFTY;
         ArrayList<int[]> moves = board.legalMoves();
         for (int[] move : moves) {
             board.makeMove(move, 0);
+            SquareFill winner = board.getWinner();
+            board.undo(1);
+            if (winner == SquareFill.X) {
+                if (saveMove) {
+                    foundMove = move;
+                }
+                return -INFTY;
+            }
+        }
+        int score;
+        int minMove = INFTY;
+        for (int[] move : moves) {
+            board.makeMove(move, 0);
             score = findMaxMove(board, depth - 1, false, alpha, beta);
+            board.undo(1);
             if (score < minMove) {
                 beta = minMove = score;
                 if (saveMove) {
                     foundMove = move;
                 }
             }
-            board.undo(1);
             if (alpha >= beta) {
                 return score;
             }
@@ -191,9 +217,9 @@ public class MachinePlayer extends Player {
     private static int getDepth(Board b) {
         int numPossibilities = b.legalMoves().size();
         if (numPossibilities > 9) {
-            return 3;
+            return 5;
         }
-        return 5;
+        return 7;
     }
 
     @Override

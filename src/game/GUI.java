@@ -62,11 +62,17 @@ public class GUI extends Canvas {
         JMenu newGameMenu = new JMenu("New Game");
         menuBar.add(newGameMenu);
 
-        JMenuItem newSinglePlayer = new JMenuItem("New 1-player game");
-        newSinglePlayer.setActionCommand("1-player");
-        newSinglePlayer.addActionListener(listener);
+        JMenuItem newSinglePlayerHumanStarts = new JMenuItem("New 1-player game (Player starts)");
+        newSinglePlayerHumanStarts.setActionCommand("1-player-human-start");
+        newSinglePlayerHumanStarts.addActionListener(listener);
 
-        newGameMenu.add(newSinglePlayer);
+        newGameMenu.add(newSinglePlayerHumanStarts);
+
+        JMenuItem newSinglePlayerCPUStarts = new JMenuItem("New 1-player game (CPU starts)");
+        newSinglePlayerCPUStarts.setActionCommand("1-player-CPU-start");
+        newSinglePlayerCPUStarts.addActionListener(listener);
+
+        newGameMenu.add(newSinglePlayerCPUStarts);
 
         JMenuItem newTwoPlayerX = new JMenuItem("New 2-player game (X starts)");
         newTwoPlayerX.setActionCommand("2-player-X");
@@ -106,8 +112,10 @@ public class GUI extends Canvas {
         @Override
         public void actionPerformed(ActionEvent e) {
             switch (e.getActionCommand()) {
-                case "1-player":
+                case "1-player-human-start":
                     newRound(1, 0); break;
+                case "1-player-CPU-start":
+                    newRound(1, 1); break;
                 case "2-player-X":
                     newRound(2, 0); break;
                 case "2-player-O":

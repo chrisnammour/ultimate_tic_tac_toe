@@ -19,7 +19,7 @@ public class Board {
     /** A list of square coordinates, in order of the moves made on them. */
     private final Stack<int[]> moves = new Stack<>();
     /** The winner player's ID. Negative if neither player has won. */
-    private int winner = -1;
+    private SquareFill winner = SquareFill.EMPTY;
 
     /** Initializes a game Board by making all squares empty. */
     public Board() {
@@ -72,24 +72,17 @@ public class Board {
     private void updateWinner(int[] moveCoords) {
         int boardX = moveCoords[0], boardY = moveCoords[1];
         subBoards[boardX][boardY] = checkThreeByThree(squares[boardX][boardY]);
-        if (subBoards[boardX][boardY] != SquareFill.EMPTY) {
-            SquareFill overallResult = checkThreeByThree(subBoards);
-            if (overallResult == SquareFill.X) {
-                winner = 0;
-            } else if (overallResult == SquareFill.O) {
-                winner = 1;
-            }
-        }
+        winner = checkThreeByThree(subBoards);
     }
 
-    /** Undoes the last N moves made, if not in a winning state.
-     * Returns whether the operation was successful. */
+    /** Undoes the last N moves made, returns whether the operation was successful. */
     public boolean undo(int n) {
-        if (moves.size() >= n && winner < 0) {
+        if (moves.size() >= n) {
             for (int i = 0; i < n; i += 1) {
                 int[] last = moves.pop();
                 squares[last[0]][last[1]][last[2]][last[3]] = SquareFill.EMPTY;
                 subBoards[last[0]][last[1]] = SquareFill.EMPTY;
+                updateWinner(last);
             }
             return true;
         }
@@ -167,6 +160,9 @@ public class Board {
      *  board and the new board are not filled, then the next move must be in
      *  the board specified by lastX and lastY. Else, can be anywhere. */
     public ArrayList<int[]> legalMoves() {
+        if (winner != SquareFill.EMPTY) {
+            return new ArrayList<>();
+        }
         if (moves.size() == 0) {
             return emptySquares();
         }
@@ -398,7 +394,7 @@ public class Board {
     }
 
     /** Returns the current winner; negative if no one has won this board. */
-    public int getWinner() {
+    public SquareFill getWinner() {
         return winner;
     }
 
@@ -418,6 +414,10 @@ public class Board {
             str += "\n";
         }
         return str;
+    }
+
+    public SquareFill[][][][] getSquares() {
+        return squares;
     }
 
     /** All possible states for a square to be in. */
@@ -444,16 +444,6 @@ public class Board {
             }
         },
         DRAW;
-//        O_WIN {
-//            public String toString() {
-//                return "O";
-//            }
-//        },
-//        X_WIN {
-//            public String toString() {
-//                return "X";
-//            }
-//        },
 
         public int countX() {
             return 0;
