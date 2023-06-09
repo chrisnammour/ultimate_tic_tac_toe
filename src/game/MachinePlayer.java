@@ -170,7 +170,10 @@ public class MachinePlayer extends Player {
     private static int evaluateThreeByThree(SquareFill[][] board, boolean fullBoard) {
         int score = 0;
         for (int[] lineCount : lineCounts(board)) {
-            int countO = lineCount[0], countX = lineCount[1];
+            int countO = lineCount[0], countX = lineCount[1], countDraw = lineCount[2];
+            if (countDraw > 0) {
+                continue;
+            }
             if (countO == 3) {
                 return fullBoard ? Integer.MAX_VALUE : 50;
             } else if (countO == 2 && countX == 0) {
@@ -190,25 +193,29 @@ public class MachinePlayer extends Player {
 
     /** Returns the number of X's and O's on each of the 8 lines of the board. */
     private static int[][] lineCounts(SquareFill[][] board) {
-        int[][] counts = new int[8][2];
-        int i = 0, countO, countX;
+        int[][] counts = new int[8][3];
+        int i = 0, countO, countX, countD;
         for (; i < 3; i += 1) {
             countO = board[i][0].countO() + board[i][1].countO() + board[i][2].countO();
             countX = board[i][0].countX() + board[i][1].countX() + board[i][2].countX();
-            counts[i] = new int[]{countO, countX};
+            countD = board[i][0].countDraw() + board[i][1].countDraw() + board[i][2].countDraw();
+            counts[i] = new int[]{countO, countX, countD};
         }
         for (int j = 0; j < 3; i += 1, j += 1) {
             countO = board[0][j].countO() + board[1][j].countO() + board[2][j].countO();
             countX = board[0][j].countX() + board[1][j].countX() + board[2][j].countX();
-            counts[i] = new int[]{countO, countX};
+            countD = board[0][j].countDraw() + board[1][j].countDraw() + board[2][j].countDraw();
+            counts[i] = new int[]{countO, countX, countD};
         }
         countO = board[0][0].countO() + board[1][1].countO() + board[2][2].countO();
         countX = board[0][0].countX() + board[1][1].countX() + board[2][2].countX();
-        counts[6] = new int[]{countO, countX};
+        countD = board[0][0].countDraw() + board[1][1].countDraw() + board[2][2].countDraw();
+        counts[6] = new int[]{countO, countX, countD};
 
         countO = board[0][2].countO() + board[1][1].countO() + board[2][0].countO();
         countX = board[0][2].countX() + board[1][1].countX() + board[2][0].countX();
-        counts[7] = new int[]{countO, countX};
+        countD = board[0][2].countDraw() + board[1][1].countDraw() + board[2][0].countDraw();
+        counts[7] = new int[]{countO, countX, countD};
         return counts;
     }
 

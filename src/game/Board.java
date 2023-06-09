@@ -443,13 +443,21 @@ public class Board {
                 return 1;
             }
         },
-        DRAW;
+        DRAW {
+            public int countDraw() {
+                return 1;
+            }
+        };
 
         public int countX() {
             return 0;
         }
 
         public int countO() {
+            return 0;
+        }
+
+        public int countDraw() {
             return 0;
         }
     }
