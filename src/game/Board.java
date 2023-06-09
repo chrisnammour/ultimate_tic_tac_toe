@@ -212,7 +212,7 @@ public class Board {
             for (int boardY = 0; boardY < 3; boardY += 1) {
                 for (int x = 0; x < 3; x += 1) {
                     for (int y = 0; y < 3; y += 1) {
-                        drawSquare(new int[]{boardX, boardY, x, y}, g);
+                        drawSquare(new int[]{boardX, boardY, x, y}, false, g);
                     }
                 }
                 drawSubBoard(boardX, boardY, g);
@@ -220,12 +220,17 @@ public class Board {
         }
     }
 
-    /** Draws the square at [boardX, boardY, x, y] on G, as X, O or EMPTY. */
-    public void drawSquare(int[] coords, Graphics g) {
+    /** Draws the square at [boardX, boardY, x, y] on G, as X, O or EMPTY.
+     * If HIGHLIGHT is true, sets the background to pink. */
+    public void drawSquare(int[] coords, boolean highlight, Graphics g) {
         int[] corner = squarePixels(coords);
         int px = corner[0], py = corner[1];
 
-        g.setColor(bgColor);
+        if (highlight) {
+            g.setColor(new Color(1, 0, 0, 0.1f));
+        } else {
+            g.setColor(bgColor);
+        }
         g.fillRect(px, py, squareWidth, squareWidth);
         SquareFill s = getSquare(coords);
         if (s == SquareFill.X) {

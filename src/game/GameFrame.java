@@ -101,11 +101,12 @@ public class GameFrame extends Canvas implements Runnable {
         gui.makeMenuBar();
     }
 
-    /** Draws the result of the move at coords = [numBoard, x, y]. */
+    /** Draws the result of the move at coords = [boardX, boardY, x, y]. */
     private void drawMove(int[] coords) {
         BufferStrategy bs = getBufferStrategy();
         Graphics g = bs.getDrawGraphics();
-        board.drawSquare(coords, g);
+        board.drawAll(g);
+        board.drawSquare(coords, true, g);
         board.drawSubBoard(coords, g);
         bs.show();
         g.dispose();
